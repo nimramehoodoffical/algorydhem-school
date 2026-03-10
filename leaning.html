@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alghorydhem School</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0a1628;
+      --navy-light: #1a2d4a;
+      --gold: #c9a227;
+      --sidebar: 220px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Source Sans 3', sans-serif; background: #f8f9fc; color: var(--navy); margin: 0; }
+    h1, h2, h3 { font-family: 'Playfair Display', serif; margin: 0; }
+    
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0;
+      width: var(--sidebar);
+      height: 100vh;
+      background: var(--navy);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+    }
+    .sidebar-header { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-nav { flex: 1; padding: 16px 0; overflow-y: auto; }
+    
+    .nav-link {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 24px;
+      color: rgba(255,255,255,0.7);
+      font-weight: 600; font-size: 14px;
+      text-decoration: none;
+      border-left: 3px solid transparent;
+      transition: all 0.3s ease;
+    }
+    .nav-link:hover, .nav-link.active {
+      color: #fff;
+      background: rgba(255,255,255,0.05);
+      border-left-color: var(--gold);
+    }
+    .sidebar-footer { padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+    
+    .main-content { margin-left: var(--sidebar); }
+    
+    .sidebar-toggle {
+      display: none;
+      position: fixed;
+      top: 16px; left: 16px;
+      z-index: 200;
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      background: var(--navy);
+      border: none;
+      cursor: pointer;
+      align-items: center; justify-content: center;
+    }
+    .sidebar-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 90;
+    }
+    
+    @media (max-width: 1024px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+      .sidebar-toggle { display: flex; }
+      .sidebar-overlay.active { display: block; }
+    }
+    
+    /* Components */
+    .btn-primary {
+      background: var(--gold);
+      color: var(--navy);
+      font-weight: 700;
+      padding: 14px 32px;
+      border-radius: 50px;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.3s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(201,162,39,0.4); }
+    
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(10,22,40,0.08);
+    }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 15px 40px rgba(10,22,40,0.12); }
+    
+    .section { padding: 80px 24px; }
+    .section-title { font-size: 2.5rem; color: var(--navy); margin-bottom: 16px; }
+    .section-subtitle { color: #666; font-size: 1.1rem; margin-bottom: 48px; }
+    
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.6s ease;
+    }
+    .reveal.active { opacity: 1; transform: translateY(0); }
+    
+    /* Hero Background */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+      background: linear-gradient(rgba(10,22,40,0.85), rgba(10,22,40,0.9)),
+                  url('https://i.pinimg.com/1200x/7a/73/ff/7a73ffba8396149e4969b22e5d9b80d5.jpg') center/cover no-repeat;
+    }
+    
+    .form-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid rgba(10,22,40,0.1);
+      border-radius: 10px;
+      font-size: 1rem;
+      transition: border-color 0.3s ease;
+    }
+    .form-input:focus { outline: none; border-color: var(--navy-light); }
+    
+    .tab-btn {
+      padding: 12px 24px;
+      font-weight: 600;
+      color: #666;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .tab-btn.active { color: var(--navy); border-bottom-color: var(--gold); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <!-- Mobile Toggle -->
+  <button class="sidebar-toggle" id="sidebarToggle">
+    <svg width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="sidebar-overlay" id="overlay"></div>
+
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSdK-cXgq9Vh3xgRK9S0XlmhYP-1dulYmbZ1g&s" alt="Logo" style="width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);">
+        <div>
+          <div style="color:#fff;font-weight:700;font-size:16px;">ALGHORYDHEM</div>
+          <div style="color:rgba(255,255,255,0.5);font-size:11px;">Excellence in Education</div>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      <a href="#home" class="nav-link active">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        Home
+      </a>
+      <a href="#about" class="nav-link">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 6v4l2 2"/></svg>
+        About Us
+      </a>
+      <a href="#programs" class="nav-link">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6v12m0-12C10.8 5.5 9.2 5 7.5 5S4.2 5.5 3 6v12c1.2-.5 2.8-1 4.5-1s3.3.5 4.5 1m0-12c1.2-.5 2.8-1 4.5-1s3.3.5 4.5 1v12c-1.2-.5-2.8-1-4.5-1s-3.3.5-4.5 1"/></svg>
+        Programs
+      </a>
+      <a href="#admissions" class="nav-link">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.6a1 1 0 01.7.3l5.4 5.4a1 1 0 01.3.7V19a2 2 0 01-2 2z"/></svg>
+        Admissions
+      </a>
+      <a href="#benefits" class="nav-link">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Benefits
+      </a>
+      <a href="#activities" class="nav-link">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.8 5a2 2 0 00-3.8 0l-.4 1.2a2 2 0 01-1.3 1.3l-1.2.4a2 2 0 000 3.8l1.2.4a2 2 0 011.3 1.3l.4 1.2a2 2 0 003.8 0l.4-1.2a2 2 0 011.3-1.3l1.2-.4a2 2 0 000-3.8l-1.2-.4a2 2 0 01-1.3-1.3L14.8 5z"/></svg>
+        Activities
+      </a>
+      <a href="#contact" class="nav-link">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l7.9 5.3a2 2 0 002.2 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        Contact Us
+      </a>
+    </div>
+    <div class="sidebar-footer">
+      <a href="#admissions" class="btn-primary" style="display:block;text-align:center;padding:14px;">Apply Now</a>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Hero -->
+    <section id="home" class="hero">
+      <div style="max-width:1200px;margin:0 auto;padding:0 24px;">
+        <p style="color:var(--gold);font-weight:700;letter-spacing:3px;margin-bottom:16px;text-transform:uppercase;">Excellence in Education</p>
+        <h1 style="font-size:clamp(2.5rem,5vw,4rem);color:#fff;line-height:1.1;margin-bottom:24px;">
+          Shaping Tomorrow's <span style="color:var(--gold);">Leaders</span> Today
+        </h1>
+        <p style="color:rgba(255,255,255,0.8);font-size:1.2rem;max-width:600px;margin-bottom:32px;line-height:1.6;">
+          At Alghorydhem, we combine academic excellence with character development to nurture well-rounded individuals ready to make their mark on the world.
+        </p>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+          <a href="#admissions" class="btn-primary">Apply Now</a>
+          <a href="#about" style="border:2px solid #fff;color:#fff;padding:14px 32px;border-radius:50px;text-decoration:none;font-weight:600;transition:all 0.3s;" onmouseover="this.style.background='#fff';this.style.color='var(--navy)'" onmouseout="this.style.background='transparent';this.style.color='#fff'">Learn More</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section style="background:#fff;padding:60px 24px;">
+      <div style="max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:32px;text-align:center;">
+        <div class="reveal">
+          <div style="font-size:3rem;font-weight:900;color:var(--navy);">25+</div>
+          <div style="color:#666;margin-top:8px;">Years of Excellence</div>
+        </div>
+        <div class="reveal">
+          <div style="font-size:3rem;font-weight:900;color:var(--navy);">1500+</div>
+          <div style="color:#666;margin-top:8px;">Students Enrolled</div>
+        </div>
+        <div class="reveal">
+          <div style="font-size:3rem;font-weight:900;color:var(--navy);">98%</div>
+          <div style="color:#666;margin-top:8px;">Graduation Rate</div>
+        </div>
+        <div class="reveal">
+          <div style="font-size:3rem;font-weight:900;color:var(--navy);">85+</div>
+          <div style="color:#666;margin-top:8px;">Expert Faculty</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section id="about" class="section" style="background:linear-gradient(to bottom,#fff,#f8f9fc);">
+      <div style="max-width:1200px;margin:0 auto;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:48px;align-items:center;">
+          <div class="reveal">
+            <img src="https://i.pinimg.com/736x/ab/9a/6f/ab9a6f5aca7ee4b8a9295d988dcfa8ec.jpg" alt="About Us" style="width:100%;border-radius:20px;box-shadow:0 20px 60px rgba(10,22,40,0.15);">
+          </div>
+          <div class="reveal">
+            <p style="color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">About Us</p>
+            <h2 class="section-title">A Legacy of Academic Excellence</h2>
+            <p style="color:#666;line-height:1.8;margin-bottom:24px;">
+              Founded in 1999, Alghorydhem has grown from a small institution to a beacon of educational excellence. Our commitment to nurturing young minds while instilling strong values has made us a preferred choice for families.
+            </p>
+            <p style="color:#666;line-height:1.8;margin-bottom:24px;">
+              We believe every child has unique potential waiting to be discovered. Our dedicated faculty works tirelessly to create an environment where curiosity thrives and achievements are celebrated.
+            </p>
+            <div style="display:flex;gap:24px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:48px;height:48px;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center;">
+                  <svg width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <span style="font-weight:600;">Accredited</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:48px;height:48px;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center;">
+                  <svg width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 6v12m0-12C10.8 5.5 9.2 5 7.5 5S4.2 5.5 3 6v12c1.2-.5 2.8-1 4.5-1s3.3.5 4.5 1m0-12c1.2-.5 2.8-1 4.5-1s3.3.5 4.5 1v12"/></svg>
+                </div>
+                <span style="font-weight:600;">Modern Curriculum</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Programs -->
+    <section id="programs" class="section" style="background:var(--navy);">
+      <div style="max-width:1200px;margin:0 auto;text-align:center;">
+        <p style="color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Our Programs</p>
+        <h2 class="section-title" style="color:#fff;">Academic Programs Offered</h2>
+        <p class="section-subtitle" style="color:rgba(255,255,255,0.7);max-width:600px;margin:0 auto 48px;">Comprehensive programs designed to challenge and inspire students at every level</p>
+        
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;">
+          <div class="card reveal">
+            <img src="https://i.pinimg.com/1200x/da/0b/8a/da0b8a73587be2b85df3a6d62ad22f67.jpg" alt="Primary" style="width:100%;height:180px;object-fit:cover;">
+            <div style="padding:24px;text-align:left;">
+              <h3 style="font-size:1.25rem;margin-bottom:8px;">Primary School</h3>
+              <p style="color:#666;font-size:0.95rem;margin-bottom:16px;">Building strong foundations through play-based learning for ages 5-11.</p>
+              <a href="#" style="color:var(--navy);font-weight:600;">Learn More</a>
+            </div>
+          </div>
+          
+          <div class="card reveal">
+            <img src="https://i.pinimg.com/1200x/56/96/70/56967095b494ca18bae80ff7af9159b7.jpg" alt="Middle" style="width:100%;height:180px;object-fit:cover;">
+            <div style="padding:24px;text-align:left;">
+              <h3 style="font-size:1.25rem;margin-bottom:8px;">Middle School</h3>
+              <p style="color:#666;font-size:0.95rem;margin-bottom:16px;">Developing critical thinking and leadership skills for ages 11-14.</p>
+              <a href="#" style="color:var(--navy);font-weight:600;">Learn More</a>
+            </div>
+          </div>
+          
+          <div class="card reveal">
+            <img src="https://i.pinimg.com/1200x/7a/73/ff/7a73ffba8396149e4969b22e5d9b80d5.jpg" alt="High" style="width:100%;height:180px;object-fit:cover;">
+            <div style="padding:24px;text-align:left;">
+              <h3 style="font-size:1.25rem;margin-bottom:8px;">High School</h3>
+              <p style="color:#666;font-size:0.95rem;margin-bottom:16px;">Preparing students for university with advanced coursework for ages 14-18.</p>
+              <a href="#" style="color:var(--navy);font-weight:600;">Learn More</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admissions -->
+    <section id="admissions" class="section" style="background:#fff;">
+      <div style="max-width:1200px;margin:0 auto;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:48px;">
+          <div class="reveal">
+            <p style="color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Admissions</p>
+            <h2 class="section-title">Begin Your Journey</h2>
+            <p style="color:#666;line-height:1.8;margin-bottom:24px;">
+              Join our community of learners. Our admission process identifies students who will thrive in our academic environment.
+            </p>
+            
+            <div style="border-bottom:1px solid #eee;margin-bottom:24px;">
+              <button class="tab-btn active" data-tab="process">Process</button>
+              <button class="tab-btn" data-tab="requirements">Requirements</button>
+              <button class="tab-btn" data-tab="dates">Key Dates</button>
+            </div>
+            
+            <div id="process" class="tab-content active">
+              <div style="display:flex;gap:16px;margin-bottom:16px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">1</div>
+                <div><strong>Submit Application</strong><br><span style="color:#666;font-size:0.9rem;">Complete the online form with documents</span></div>
+              </div>
+              <div style="display:flex;gap:16px;margin-bottom:16px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">2</div>
+                <div><strong>Assessment Test</strong><br><span style="color:#666;font-size:0.9rem;">Complete the placement assessment</span></div>
+              </div>
+              <div style="display:flex;gap:16px;margin-bottom:16px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">3</div>
+                <div><strong>Interview</strong><br><span style="color:#666;font-size:0.9rem;">Meet with admissions team</span></div>
+              </div>
+              <div style="display:flex;gap:16px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">4</div>
+                <div><strong>Enrollment</strong><br><span style="color:#666;font-size:0.9rem;">Receive decision and enroll</span></div>
+              </div>
+            </div>
+            
+            <div id="requirements" class="tab-content">
+              <ul style="list-style:none;padding:0;margin:0;">
+                <li style="padding:12px 0;border-bottom:1px solid #eee;display:flex;align-items:center;gap:12px;">
+                  <svg width="20" height="20" fill="#22c55e" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z"/></svg>
+                  Completed application form
+                </li>
+                <li style="padding:12px 0;border-bottom:1px solid #eee;display:flex;align-items:center;gap:12px;">
+                  <svg width="20" height="20" fill="#22c55e" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z"/></svg>
+                  Previous academic records
+                </li>
+                <li style="padding:12px 0;border-bottom:1px solid #eee;display:flex;align-items:center;gap:12px;">
+                  <svg width="20" height="20" fill="#22c55e" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z"/></svg>
+                  Birth certificate copy
+                </li>
+                <li style="padding:12px 0;display:flex;align-items:center;gap:12px;">
+                  <svg width="20" height="20" fill="#22c55e" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z"/></svg>
+                  2 passport photos
+                </li>
+              </ul>
+            </div>
+            
+            <div id="dates" class="tab-content">
+              <div style="background:#f8f9fc;padding:16px;border-radius:10px;margin-bottom:12px;">
+                <strong>Application Opens</strong><br><span style="color:#666;">January 15, 2025</span>
+              </div>
+              <div style="background:#f8f9fc;padding:16px;border-radius:10px;margin-bottom:12px;">
+                <strong>Early Decision Deadline</strong><br><span style="color:#666;">March 1, 2025</span>
+              </div>
+              <div style="background:#f8f9fc;padding:16px;border-radius:10px;">
+                <strong>Fall Semester Begins</strong><br><span style="color:#666;">September 1, 2025</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="reveal">
+            <div class="card" style="padding:32px;">
+              <h3 style="font-size:1.5rem;margin-bottom:24px;">Apply Now</h3>
+              <form id="applicationForm">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                  <input type="text" class="form-input" placeholder="First Name" required>
+                  <input type="text" class="form-input" placeholder="Last Name" required>
+                </div>
+                <input type="email" class="form-input" placeholder="Email" required style="margin-top:16px;">
+                <input type="tel" class="form-input" placeholder="Phone" required style="margin-top:16px;">
+                <select class="form-input" required style="margin-top:16px;">
+                  <option value="">Select Grade</option>
+                  <option>Grade 1-5 (Primary)</option>
+                  <option>Grade 6-8 (Middle)</option>
+                  <option>Grade 9-12 (High School)</option>
+                </select>
+                <textarea class="form-input" placeholder="Tell us about your child..." style="margin-top:16px;height:100px;resize:none;"></textarea>
+                <button type="submit" class="btn-primary" style="width:100%;margin-top:24px;border:none;cursor:pointer;">Submit Application</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benefits -->
+    <section id="benefits" class="section" style="background:linear-gradient(to bottom,#f8f9fc,#fff);">
+      <div style="max-width:1200px;margin:0 auto;text-align:center;">
+        <p style="color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Benefits</p>
+        <h2 class="section-title">Why Choose Alghorydhem</h2>
+        <p class="section-subtitle">Discover the advantages of joining our educational community</p>
+        
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px;">
+          <div class="card reveal" style="padding:32px;text-align:center;">
+            <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--navy),var(--navy-light));display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+              <svg width="32" height="32" fill="none" stroke="#fff" stroke-width="2"><path d="M12 6v12m0-12C10.8 5.5 9.2 5 7.5 5S4.2 5.5 3 6v12c1.2-.5 2.8-1 4.5-1s3.3.5 4.5 1m0-12c1.2-.5 2.8-1 4.5-1s3.3.5 4.5 1v12"/></svg>
+            </div>
+            <h3 style="font-size:1.25rem;margin-bottom:8px;">Expert Faculty</h3>
+            <p style="color:#666;font-size:0.95rem;">85+ qualified teachers with advanced degrees and years of experience.</p>
+          </div>
+          
+          <div class="card reveal" style="padding:32px;text-align:center;">
+            <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--navy),var(--navy-light));display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+              <svg width="32" height="32" fill="none" stroke="#fff" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            </div>
+            <h3 style="font-size:1.25rem;margin-bottom:8px;">Modern Facilities</h3>
+            <p style="color:#666;font-size:0.95rem;">State-of-the-art labs, libraries, and sports complexes.</p>
+          </div>
+          
+          <div class="card reveal" style="padding:32px;text-align:center;">
+            <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--navy),var(--navy-light));display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+              <svg width="32" height="32" fill="none" stroke="#fff" stroke-width="2"><path d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h3 style="font-size:1.25rem;margin-bottom:8px;">Global Network</h3>
+            <p style="color:#666;font-size:0.95rem;">Partnerships with universities worldwide for student exchange programs.</p>
+          </div>
+          
+          <div class="card reveal" style="padding:32px;text-align:center;">
+            <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--navy),var(--navy-light));display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+              <svg width="32" height="32" fill="none" stroke="#fff" stroke-width="2"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <h3 style="font-size:1.25rem;margin-bottom:8px;">Safe Environment</h3>
+            <p style="color:#666;font-size:0.95rem;">24/7 security, counseling services, and inclusive community.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Activities -->
+    <section id="activities" class="section" style="background:var(--navy);">
+      <div style="max-width:1200px;margin:0 auto;text-align:center;">
+        <p style="color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Activities</p>
+        <h2 class="section-title" style="color:#fff;">Extracurricular Activities</h2>
+        <p class="section-subtitle" style="color:rgba(255,255,255,0.7);max-width:600px;margin:0 auto 48px;">Beyond academics, we offer diverse activities to develop well-rounded individuals</p>
+        
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;">
+          <div class="card reveal" style="overflow:hidden;">
+            <img src="https://i.pinimg.com/736x/ab/9a/6f/ab9a6f5aca7ee4b8a9295d988dcfa8ec.jpg" alt="Sports" style="width:100%;height:200px;object-fit:cover;">
+            <div style="padding:24px;text-align:left;">
+              <h3 style="font-size:1.25rem;margin-bottom:8px;">Sports & Athletics</h3>
+              <p style="color:#666;font-size:0.95rem;margin-bottom:16px;">Football, basketball, swimming, tennis, and more. Build teamwork and physical fitness.</p>
+            </div>
+          </div>
+          
+          <div class="card reveal" style="overflow:hidden;">
+            <img src="https://i.pinimg.com/1200x/da/0b/8a/da0b8a73587be2b85df3a6d62ad22f67.jpg" alt="Arts" style="width:100%;height:200px;object-fit:cover;">
+            <div style="padding:24px;text-align:left;">
+              <h3 style="font-size:1.25rem;margin-bottom:8px;">Arts & Music</h3>
+              <p style="color:#666;font-size:0.95rem;margin-bottom:16px;">Painting, sculpture, orchestra, choir, and theater. Express your creativity.</p>
+            </div>
+          </div>
+          
+          <div class="card reveal" style="overflow:hidden;">
+            <img src="https://i.pinimg.com/1200x/56/96/70/56967095b494ca18bae80ff7af9159b7.jpg" alt="Clubs" style="width:100%;height:200px;object-fit:cover;">
+            <div style="padding:24px;text-align:left;">
+              <h3 style="font-size:1.25rem;margin-bottom:8px;">Clubs & Societies</h3>
+              <p style="color:#666;font-size:0.95rem;margin-bottom:16px;">Debate, robotics, photography, coding, and environmental clubs.</p>
+            </div>
+          </div>
+          
+          <div class="card reveal" style="overflow:hidden;">
+            <img src="https://i.pinimg.com/1200x/7a/73/ff/7a73ffba8396149e4969b22e5d9b80d5.jpg" alt="Community" style="width:100%;height:200px;object-fit:cover;">
+            <div style="padding:24px;text-align:left;">
+              <h3 style="font-size:1.25rem;margin-bottom:8px;">Community Service</h3>
+              <p style="color:#666;font-size:0.95rem;margin-bottom:16px;">Volunteer programs, charity drives, and environmental initiatives.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact" class="section" style="background:linear-gradient(135deg,var(--navy),var(--navy-light));">
+      <div style="max-width:1200px;margin:0 auto;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:48px;">
+          <div class="reveal">
+            <p style="color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Contact Us</p>
+            <h2 class="section-title" style="color:#fff;">Get In Touch</h2>
+            <p style="color:rgba(255,255,255,0.8);line-height:1.8;margin-bottom:32px;">
+              We'd love to hear from you. Whether you have questions about admissions or want to schedule a visit, our team is here to help.
+            </p>
+            
+            <div style="margin-bottom:20px;">
+              <div style="display:flex;align-items:center;gap:16px;">
+                <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;">
+                  <svg width="24" height="24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M17.7 16.7l-4.3 4.2a2 2 0 01-2.8 0l-4.2-4.3a8 8 0 1111.3 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                <div>
+                  <strong style="color:#fff;">Address</strong><br>
+                  <span style="color:rgba(255,255,255,0.7);">123 Education Street, Knowledge City</span>
+                </div>
+              </div>
+            </div>
+            
+            <div style="margin-bottom:20px;">
+              <div style="display:flex;align-items:center;gap:16px;">
+                <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;">
+                  <svg width="24" height="24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M3 5a2 2 0 012-2h3.3a1 1 0 01.9.7l1.5 4.5a1 1 0 01-.5 1.2l-2.3 1.1a11 11 0 005.5 5.5l1.1-2.3a1 1 0 011.2-.5l4.5 1.5a1 1 0 01.7.9V19a2 2 0 01-2 2h-1C9.7 21 3 14.3 3 6V5z"/></svg>
+                </div>
+                <div>
+                  <strong style="color:#fff;">Phone</strong><br>
+                  <span style="color:rgba(255,255,255,0.7);">+1 (555) 123-4567</span>
+                </div>
+              </div>
+            </div>
+            
+            <div>
+              <div style="display:flex;align-items:center;gap:16px;">
+                <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;">
+                  <svg width="24" height="24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M3 8l7.9 5.3a2 2 0 002.2 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </div>
+                <div>
+                  <strong style="color:#fff;">Email</strong><br>
+                  <span style="color:rgba(255,255,255,0.7);">info@alghorydhem.edu</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="reveal">
+            <div class="card" style="padding:32px;">
+              <form id="contactForm">
+                <input type="text" class="form-input" placeholder="Your Name" required>
+                <input type="email" class="form-input" placeholder="Email" required style="margin-top:16px;">
+                <input type="text" class="form-input" placeholder="Subject" required style="margin-top:16px;">
+                <textarea class="form-input" placeholder="Message" required style="margin-top:16px;height:120px;resize:none;"></textarea>
+                <button type="submit" class="btn-primary" style="width:100%;margin-top:24px;border:none;cursor:pointer;">Send Message</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer style="background:#050d18;padding:48px 24px;">
+      <div style="max-width:1200px;margin:0 auto;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px;margin-bottom:32px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+              <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSdK-cXgq9Vh3xgRK9S0XlmhYP-1dulYmbZ1g&s" alt="Logo" style="width:40px;height:40px;border-radius:50%;">
+              <span style="color:#fff;font-weight:700;">ALGHORYDHEM</span>
+            </div>
+            <p style="color:rgba(255,255,255,0.5);font-size:0.9rem;">Shaping tomorrow's leaders through excellence in education since 1999.</p>
+          </div>
+          <div>
+            <h4 style="color:#fff;margin-bottom:16px;">Quick Links</h4>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <a href="#about" style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.9rem;">About Us</a>
+              <a href="#programs" style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.9rem;">Programs</a>
+              <a href="#admissions" style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.9rem;">Admissions</a>
+            </div>
+          </div>
+          <div>
+            <h4 style="color:#fff;margin-bottom:16px;">Programs</h4>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <a href="#" style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.9rem;">Primary School</a>
+              <a href="#" style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.9rem;">Middle School</a>
+              <a href="#" style="color:rgba(255,255,255,0.5);text-decoration:none;font-size:0.9rem;">High School</a>
+            </div>
+          </div>
+          <div>
+            <h4 style="color:#fff;margin-bottom:16px;">Follow Us</h4>
+            <div style="display:flex;gap:12px;">
+              <a href="#" style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;" aria-label="Facebook">f</a>
+              <a href="#" style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;" aria-label="Twitter">X</a>
+              <a href="#" style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;" aria-label="Instagram">in</a>
+            </div>
+          </div>
+        </div>
+        <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:24px;text-align:center;">
+          <p style="color:rgba(255,255,255,0.5);font-size:0.85rem;">&copy; 2025 Alghorydhem School. All rights reserved.</p>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // Sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const toggle = document.getElementById('sidebarToggle');
+    const overlay = document.getElementById('overlay');
+    
+    toggle.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+      overlay.classList.toggle('active');
+    });
+    
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+    
+    // Close sidebar on nav click (mobile)
+    document.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('active');
+      });
+    });
+    
+    // Active nav on scroll
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+    
+    window.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(section => {
+        if (scrollY >= section.offsetTop - 200) {
+          current = section.getAttribute('id');
+        }
+      });
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + current) {
+          link.classList.add('active');
+        }
+      });
+    });
+    
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+    
+    // Reveal on scroll
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
+      });
+    }, { threshold: 0.1 });
+    
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+    
+    // Forms
+    document.getElementById('applicationForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      alert('Thank you for your application! We will contact you shortly.');
+      e.target.reset();
+    });
+    
+    document.getElementById('contactForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      alert('Thank you for your message! We will get back to you soon.');
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>
